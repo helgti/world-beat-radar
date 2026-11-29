@@ -34,3 +34,8 @@ VIDEO_SIZE = (1920, 1080)
 FPS = 25
 
 PRIVACY = "public"           # "public", "unlisted" ou "private"
+
+# --- Playlist do YouTube -------------------------------------------------
+PLAYLIST_PRIVACY = "public"   # "public", "unlisted" ou "private"
+SEARCH_BUDGET = 95            # máx. de pesquisas por execução (o limite da Google é 100 por dia)
+MIN_RESOLVED = 80             # não publica a playlist se houver menos vídeos encontrados do que isto

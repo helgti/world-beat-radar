@@ -1,6 +1,7 @@
 # Configuração única (≈ 30 minutos)
 
-Depois disto o canal publica sozinho, todas as semanas, sem custos.
+Depois disto, o canal cria sozinho uma playlist nova todas as sextas-feiras com o Top 100 Europa, sem custos.
+(Cada playlist usa os vídeos oficiais que já existem no YouTube; não carregamos música nenhuma.)
 
 ## 1. Chave do YouTube (Google Cloud — grátis)
 
@@ -16,7 +17,7 @@ Depois disto o canal publica sozinho, todas as semanas, sem custos.
 
 1. Abre https://developers.google.com/oauthplayground
 2. Engrenagem (canto superior direito) → marca **Use your own OAuth credentials** → cola o ID e o segredo.
-3. No passo 1, na caixa "Input your own scopes" escreve `https://www.googleapis.com/auth/youtube.upload` → **Authorize APIs** → escolhe a conta do canal → continua (aviso "app não verificada": **Avançadas → Continuar**).
+3. No passo 1, na caixa "Input your own scopes" escreve **`https://www.googleapis.com/auth/youtube`** → **Authorize APIs** → escolhe a conta do canal → continua (aviso "app não verificada": **Avançadas → Continuar**) → aceita as permissões.
 4. No passo 2, carrega **Exchange authorization code for tokens** e copia o **Refresh token**.
 
 ## 3. Guardar as 3 chaves no GitHub
@@ -29,17 +30,23 @@ No repositório: **Settings → Secrets and variables → Actions → New reposi
 | `YT_CLIENT_SECRET` | o segredo do cliente |
 | `YT_REFRESH_TOKEN` | o refresh token |
 
-## 4. Testar
+## 4. Testar (por esta ordem)
 
-1. Separador **Actions → "Top 100 Europa semanal" → Run workflow** (deixa "dry_run" ligado). Gera o vídeo sem publicar; descarrega-o em "Artifacts" para veres.
-2. Se gostares, corre outra vez com "dry_run" **desligado**: publica de verdade.
-3. A partir daí corre sozinho todas as sextas às 09:00 UTC (muda a hora em `.github/workflows/weekly.yml`).
+No separador **Actions → "Top 100 Europa semanal" → Run workflow**:
 
-## 5. Vídeos ficam privados? (normal no início)
+1. **modo = ver-ranking**: só mostra o ranking (não precisa de chaves).
+2. **modo = ensaio**: procura o vídeo de cada música no YouTube, mas não cria a playlist. Podes ver o resultado nos registos.
+3. **modo = publicar**: cria a playlist a sério (ficou pública).
 
-A Google põe como **privados** os vídeos enviados por projetos de API novos até os auditar. Pede a auditoria (grátis) no formulário "YouTube API Services – Audit and Quota Extension Form". Até lá, abre o vídeo no YouTube Studio e muda para Público (1 toque).
+A partir daí corre sozinho todas as sextas às 09:00 UTC (muda a hora em `.github/workflows/weekly.yml`).
+
+## Limites da Google (grátis)
+
+A Google dá 100 pesquisas por dia e 10 000 pontos por dia ao projeto. Criar uma playlist de 100 músicas gasta cerca de 5 000 pontos
+e só pesquisa os vídeos das músicas novas (os já encontrados ficam guardados em `data/video_ids.json`).
+Na primeira vez são ~95 pesquisas; depois só as músicas novas da semana. **Não corras "ensaio" e "publicar" no mesmo dia na primeira semana.**
 
 ## Ajustes
 
-Tudo o que podes querer mudar está em `wbr/config.py` (países, pesos, duração dos slides).
-A música de fundo é original e vive em `assets/music.mp3`; podes trocá-la por outra faixa livre de direitos.
+Tudo o que podes querer mudar está em `wbr/config.py` (países, pesos, se a playlist é pública ou não listada).
+O gerador de vídeo de ranking (`python run.py --video`) ficou como extra opcional; não é usado no agendamento.

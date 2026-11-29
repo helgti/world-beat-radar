@@ -1,0 +1,3 @@
+# Só para o modo opcional de vídeo de ranking (python run.py --video)
+Pillow>=10
+numpy>=1.26
