@@ -92,9 +92,17 @@ def score_candidate(song: dict, index: int, snippet: dict, details: dict) -> flo
     return score
 
 
+def search_query(song: dict) -> str:
+    """Texto de pesquisa: artista principal + título sem notas entre parênteses/retos."""
+    title = re.sub(r"\s*[\(\[].*?[\)\]]", "", song["title"])
+    title = re.sub(r"\s-\s.*$", "", title).strip() or song["title"]
+    artist = re.split(r",|&|\bfeat\.?|\bft\.?|\bwith\b|\bx\b", song["artist"], flags=re.I)[0].strip()
+    return f"{artist or song['artist']} {title}"
+
+
 def find_video(yt, song: dict) -> dict | None:
     """Pesquisa a música (1 pesquisa) e devolve o melhor vídeo, ou None."""
-    query = f"{song['artist']} {song['title']}"
+    query = search_query(song)
     found = _call(lambda: yt.search().list(
         part="snippet", q=query, type="video", videoCategoryId="10", maxResults=5
     ).execute())
