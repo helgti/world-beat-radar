@@ -13,12 +13,12 @@ from . import config
 FEED = "https://rss.applemarketingtools.com/api/v2/{cc}/music/most-played/100/songs.json"
 
 
-def _get(url: str, retries: int = 3) -> bytes:
+def _get(url: str, retries: int = 2) -> bytes:
     last = None
     for attempt in range(retries):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "WorldBeatRadar/1.0"})
-            with urllib.request.urlopen(req, timeout=30) as resp:
+            with urllib.request.urlopen(req, timeout=20) as resp:
                 return resp.read()
         except Exception as exc:  # noqa: BLE001
             last = exc
@@ -112,14 +112,29 @@ def save_ranking(ranking: list[dict], n_countries: int) -> None:
 
 
 def build_ranking() -> tuple[list[dict], int]:
-    """Vai buscar os tops, agrega e devolve (ranking, nº de países que responderam)."""
+    """Vai buscar os tops, agrega e devolve (ranking, nº de países que responderam).
+
+    Os países que falham (erros temporários da Apple) são repetidos até 3 rondas.
+    """
     per_country: dict[str, list[dict]] = {}
-    for cc in config.COUNTRIES:
-        try:
-            per_country[cc] = fetch_country(cc)
-            print(f"  {cc}: {len(per_country[cc])} músicas")
-        except Exception as exc:  # noqa: BLE001
-            print(f"  {cc}: FALHOU ({exc})")
+    pending = list(config.COUNTRIES)
+    for round_no in range(1, 4):
+        failed = []
+        for cc in pending:
+            try:
+                per_country[cc] = fetch_country(cc)
+                print(f"  {cc}: {len(per_country[cc])} músicas", flush=True)
+            except Exception as exc:  # noqa: BLE001
+                failed.append(cc)
+                print(f"  {cc}: falhou ({exc})", flush=True)
+        pending = failed
+        if not pending:
+            break
+        if round_no < 3:
+            print(f"Ronda {round_no}: a repetir {len(pending)} países ({', '.join(pending)})…", flush=True)
+            time.sleep(20)
+    if pending:
+        print(f"Aviso: sem dados de {', '.join(pending)}", flush=True)
     if len(per_country) < config.MIN_COUNTRIES:
         raise RuntimeError(
             f"Só {len(per_country)} países responderam (mínimo {config.MIN_COUNTRIES}). Não vou publicar."
