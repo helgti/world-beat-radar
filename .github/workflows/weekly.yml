@@ -1,0 +1,65 @@
+name: Top 100 Europa semanal
+
+on:
+  schedule:
+    - cron: "0 9 * * 5"        # todas as sextas-feiras, 09:00 UTC
+  workflow_dispatch:           # também podes correr à mão (separador Actions > Run workflow)
+    inputs:
+      dry_run:
+        description: "Só gerar o vídeo para ver (não publica no YouTube)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write              # para guardar o ranking da semana (subidas/descidas)
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar ffmpeg e dependências
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y ffmpeg
+          pip install -r requirements.txt
+
+      - name: Recolher tops, gerar o vídeo e publicar
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: |
+          if [ "$DRY" = "true" ]; then
+            python run.py --no-upload
+          else
+            python run.py
+          fi
+
+      - name: Guardar o vídeo de teste (só no modo de teste)
+        if: env.DRY == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-de-teste
+          path: |
+            out/top100_europa.mp4
+            out/thumbnail.png
+          retention-days: 3
+
+      - name: Guardar o ranking desta semana
+        if: env.DRY != 'true'
+        run: |
+          git config user.name "World Beat Radar bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data
+          git commit -m "Ranking da semana" || echo "Nada para guardar"
+          git push
